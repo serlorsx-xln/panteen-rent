@@ -118,7 +118,6 @@ body.admin { --desk: #F6F5F3; background: var(--desk); font-size: 15px; }
 .who { display: grid; gap: 2px; font-size: 14px; }
 .who b { font-size: 16px; font-family: var(--display); }
 .conflict { display: flex; gap: 10px; padding: 12px 14px; background: var(--bad-bg); color: var(--bad); font-size: 14px; margin-bottom: 14px; }
-.slip-img { width: 100%; max-height: 420px; object-fit: contain; background: var(--sunk); }
 
 /* slip review */
 .slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
@@ -170,7 +169,6 @@ body.admin { --desk: #F6F5F3; background: var(--desk); font-size: 15px; }
 .color-input input[type="color"] { width: 46px; height: 46px; border: 1px solid var(--line-2); padding: 4px; background: var(--surface); cursor: pointer; }
 
 /* reports */
-.report-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--line); margin-bottom: 16px; }
 .stats > div { padding: 14px 18px; border-left: 1px solid var(--line); }
 .stats > div:first-child { border-left: 0; }

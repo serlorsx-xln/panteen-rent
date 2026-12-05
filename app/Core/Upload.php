@@ -88,7 +88,6 @@ final class Upload
             imagealphablending($res, false);
             imagesavealpha($res, true);
             imagecopyresampled($res, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
-            imagedestroy($img);
             $img = $res;
         }
         $ok = match ($mime) {
@@ -96,7 +95,6 @@ final class Upload
             'image/png'  => imagepng($img, $dest, 6),
             'image/webp' => imagewebp($img, $dest, 85),
         };
-        imagedestroy($img);
         return $ok;
     }
 }

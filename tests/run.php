@@ -25,6 +25,16 @@ putenv('PANTEEN_MAIL_SETTINGS=' . sys_get_temp_dir() . '/panteen-test-mail-setti
 define('PANTEEN_TESTING', true);
 
 $root = dirname(__DIR__);
+// uploads the tests make (slips, condition photos) are removed again at the end
+$uploadDirs = ["$root/storage/slips", "$root/storage/condition"];
+$uploadsBefore = array_merge(...array_map(static fn (string $d): array => glob("$d/*") ?: [], $uploadDirs));
+register_shutdown_function(static function () use ($uploadDirs, $uploadsBefore): void {
+    foreach ($uploadDirs as $d) {
+        foreach (array_diff(glob("$d/*") ?: [], $uploadsBefore) as $f) {
+            @unlink($f);
+        }
+    }
+});
 echo "Rebuilding test database `$db`…\n";
 exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg("$root/cli/install.php") . ' 2>&1', $out, $code);
 if ($code !== 0) {
