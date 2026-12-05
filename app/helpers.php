@@ -72,9 +72,14 @@ function is_local_request(): bool
 /**
  * The simulated mailbox holds every link the shop has mailed, password resets included,
  * so it opens for admins, or in dev mode for someone sitting at this machine, and for nobody else.
+ * It exists only while mail is not really sent (driver "log"): once SMTP is on, customers get the real
+ * e-mails and the mailbox page and every link to it disappear.
  */
 function mailbox_open(): bool
 {
+    if (Config::get('mail.driver') !== 'log') {
+        return false;
+    }
     return Auth::isAdmin() || (Config::get('app.env') === 'dev' && is_local_request());
 }
 

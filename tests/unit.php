@@ -432,6 +432,21 @@ T::group('ส่งอีเมลจริงผ่าน SMTP');
     }
     // (under the test runner the path part follows tests/run.php; on the site it is empty)
     T::ok(preg_match('#href="https://panteenrent\.s3rx\.net[^"]*/verify/[0-9a-f]{64}"#', $html) === 1, 'ในอีเมลมีปุ่มลิงก์ยืนยันที่ชี้ไปเว็บจริง');
+
+    // The mock mailbox exists only while nothing is really sent.
+    $server = $_SERVER;
+    $saved = [\App\Core\Config::get('mail.driver'), \App\Core\Config::get('app.env')];
+    $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+    $_SERVER['HTTP_HOST'] = 'localhost';
+    \App\Core\Config::set('app.env', 'dev');
+    \App\Core\Config::set('mail.driver', 'log');
+    $logOpen = mailbox_open();
+    \App\Core\Config::set('mail.driver', 'smtp');
+    $smtpOpen = mailbox_open();
+    \App\Core\Config::set('mail.driver', $saved[0]);
+    \App\Core\Config::set('app.env', $saved[1]);
+    $_SERVER = $server;
+    T::eq([$logOpen, $smtpOpen], [true, false], 'กล่องจดหมายจำลองเปิดได้เฉพาะโหมด log พอส่งอีเมลจริงหน้านี้ก็ปิด');
 })();
 
 T::group('ไอคอน');
