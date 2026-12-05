@@ -96,7 +96,7 @@ final class Web
 // ---- start the server -----------------------------------------------------
 $root = dirname(__DIR__);
 $log = sys_get_temp_dir() . '/panteen-test-server.log';
-$env = ['PANTEEN_DB_HOST' => (string) getenv('PANTEEN_DB_HOST'), 'PANTEEN_DB_PORT' => (string) getenv('PANTEEN_DB_PORT'), 'PANTEEN_DB_NAME' => getenv('PANTEEN_DB_NAME'), 'PANTEEN_MAIL_DRIVER' => 'log', 'PATH' => getenv('PATH'), 'TZ' => 'Asia/Bangkok'];
+$env = ['PANTEEN_DB_HOST' => (string) getenv('PANTEEN_DB_HOST'), 'PANTEEN_DB_PORT' => (string) getenv('PANTEEN_DB_PORT'), 'PANTEEN_DB_NAME' => getenv('PANTEEN_DB_NAME'), 'PANTEEN_MAIL_DRIVER' => 'log', 'PANTEEN_MAIL_SETTINGS' => (string) getenv('PANTEEN_MAIL_SETTINGS'), 'PATH' => getenv('PATH'), 'TZ' => 'Asia/Bangkok'];
 if ($probe = @fsockopen('127.0.0.1', 8089)) {
     fclose($probe);
     fwrite(STDERR, "Port 8089 is already in use (a test server from tests/serve-test.sh?). Stop it and run again.\n");
@@ -509,6 +509,28 @@ T::eq((string) DB::value('SELECT email FROM users WHERE id = ?', [$mid]), 'membe
 T::eq((new Web())->get('/dresses?page=999999999999999999999')->status, 200, 'เลขหน้าใหญ่ผิดปกติไม่ทำให้ระบบขัดข้อง');
 $head = (new Web())->req('HEAD', '/');
 T::ok($head->status === 200 && !isset($head->headers['x-powered-by']), 'HEAD ได้ 200 และไม่บอกเวอร์ชัน PHP');
+
+// Turning real e-mail on from Settings → Email (saved to PANTEEN_MAIL_SETTINGS, a temp file here).
+$mailFile = (string) getenv('PANTEEN_MAIL_SETTINGS');
+$ad = (new Web())->login('admin@panteen.test', 'Admin1234');
+$ad->get('/admin/settings');
+T::ok($ad->has('name="smtp_username"') && $ad->has('/dev/mailbox'), 'หน้าตั้งค่ามีฟอร์มตั้งค่าอีเมล และโหมด log ยังมีลิงก์กล่องจดหมายจำลอง');
+T::eq($st->post('/admin/settings/mail', ['mail_driver' => 'smtp', 'smtp_host' => 'x', 'smtp_port' => '587', 'smtp_encryption' => 'tls', 'smtp_username' => 'a@b.co', 'smtp_password' => 'p'], '/admin')->status, 403, 'พนักงานตั้งค่าอีเมลไม่ได้ (เฉพาะผู้ดูแล)');
+$ad->post('/admin/settings/mail', ['mail_driver' => 'smtp', 'smtp_host' => 'smtp.gmail.com', 'smtp_port' => '587', 'smtp_encryption' => 'tls', 'smtp_username' => 'shop@gmail.com', 'smtp_password' => '']);
+T::ok(!is_file($mailFile) && $ad->get('/admin/settings')->has('กรอกรหัสผ่าน'), 'เปิดโหมดส่งจริงโดยไม่ใส่รหัสผ่านไม่ได้');
+$ad->post('/admin/settings/mail', ['mail_driver' => 'smtp', 'smtp_host' => '127.0.0.1', 'smtp_port' => '9', 'smtp_encryption' => '', 'smtp_username' => 'Shop@Gmail.com', 'smtp_password' => 'secret-app-pass']);
+$page = $ad->get('/admin/settings')->body;
+T::ok(is_file($mailFile) && str_contains($page, 'ส่งจริงผ่าน SMTP') && str_contains($page, 'shop@gmail.com') && !str_contains($page, 'secret-app-pass'),
+    'บันทึกแล้วโหมดเปลี่ยนเป็นส่งจริง แสดงบัญชีแต่ไม่แสดงรหัสผ่าน');
+T::ok(!str_contains((string) file_get_contents($mailFile), 'secret-app-pass'), 'ไฟล์ตั้งค่าไม่มีรหัสผ่านแบบอ่านออก');
+T::ok(!str_contains($page, '/dev/mailbox') && $ad->get('/dev/mailbox')->status === 404, 'โหมดส่งจริง: กล่องจดหมายจำลองและลิงก์หายไป แม้แต่ผู้ดูแล');
+$ad->post('/admin/settings/mail', ['mail_driver' => 'smtp', 'smtp_host' => '127.0.0.1', 'smtp_port' => '9', 'smtp_encryption' => '', 'smtp_username' => 'shop@gmail.com', 'smtp_password' => ''], '/admin/settings');
+T::ok($ad->get('/admin/settings')->has('ส่งจริงผ่าน SMTP'), 'แก้ค่าอื่นโดยเว้นรหัสผ่านว่าง ใช้รหัสเดิมต่อได้');
+$ad->post('/admin/settings/test-mail', [], '/admin/settings');
+T::ok($ad->get('/admin/settings')->has('ส่งไม่สำเร็จ'), 'ปุ่มส่งอีเมลทดสอบแจ้งข้อผิดพลาดเมื่อเชื่อมต่อ SMTP ไม่ได้');
+$ad->post('/admin/settings/mail', ['mail_driver' => 'log'], '/admin/settings');
+T::ok($ad->get('/admin/settings')->has('บันทึกในกล่องจดหมายจำลอง') && $ad->get('/dev/mailbox')->status === 200, 'เปลี่ยนกลับเป็นโหมดสาธิตได้ และกล่องจดหมายจำลองกลับมา');
+@unlink($mailFile);
 
 $errs = trim((string) @file_get_contents($log));
 $phpErr = preg_grep('/(Fatal|Warning|Notice|Deprecated|Uncaught)/i', explode("\n", $errs));

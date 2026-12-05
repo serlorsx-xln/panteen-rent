@@ -141,6 +141,7 @@ $r->get('/admin/reports/{type}', [Admin\ReportsController::class, 'show'], ['sta
 
 $r->get('/admin/settings', [Admin\SettingsController::class, 'index'], ['admin']);
 $r->post('/admin/settings', [Admin\SettingsController::class, 'update'], ['admin']);
+$r->post('/admin/settings/mail', [Admin\SettingsController::class, 'mail'], ['admin']);
 $r->post('/admin/settings/test-mail', [Admin\SettingsController::class, 'testMail'], ['admin']);
 $r->post('/admin/settings/reseed', [Admin\SettingsController::class, 'reseed'], ['admin']);
 

@@ -62,7 +62,9 @@ foreach ([
     }
 }
 
-$config['mail'] = mail_config($config['mail'] ?? []);
+// Mail settings saved from Settings → Email (storage/mail-settings.json) win over the values above.
+$config['mail'] = App\Core\MailSettings::apply($config['mail'] ?? [], (string) ($config['app']['key'] ?? ''));
+$config['mail'] = mail_config($config['mail']);
 App\Core\Config::load($config);
 
 date_default_timezone_set(App\Core\Config::get('app.timezone', 'Asia/Bangkok'));

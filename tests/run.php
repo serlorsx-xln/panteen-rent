@@ -19,6 +19,9 @@ if ($db === 'panteen_rent') {
 }
 putenv("PANTEEN_DB_NAME=$db");
 putenv('PANTEEN_MAIL_DRIVER=log');
+// mail settings saved from the admin page on this machine must not reach the tests
+putenv('PANTEEN_MAIL_SETTINGS=' . sys_get_temp_dir() . '/panteen-test-mail-settings.json');
+@unlink(sys_get_temp_dir() . '/panteen-test-mail-settings.json');
 define('PANTEEN_TESTING', true);
 
 $root = dirname(__DIR__);

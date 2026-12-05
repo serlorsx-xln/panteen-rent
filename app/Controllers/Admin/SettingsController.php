@@ -7,6 +7,7 @@ use App\Controllers\Controller;
 use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Mailer;
+use App\Core\MailSettings;
 use App\Core\Validator;
 use App\Services\PromptPay;
 use App\Services\Settings;
@@ -18,7 +19,11 @@ final class SettingsController extends Controller
         $this->admin('settings', [
             'title' => 'ตั้งค่าร้าน',
             's' => Settings::all(),
-            'mail' => ['driver' => Config::get('mail.driver'), 'host' => Config::get('mail.smtp.host'), 'user' => Config::get('mail.smtp.username'), 'from' => Config::get('mail.from_email')],
+            'mail' => [
+                'driver' => Config::get('mail.driver'), 'host' => Config::get('mail.smtp.host'), 'port' => Config::get('mail.smtp.port'),
+                'encryption' => Config::get('mail.smtp.encryption'), 'user' => Config::get('mail.smtp.username'),
+                'has_password' => (string) Config::get('mail.smtp.password') !== '', 'from' => Config::get('mail.from_email'),
+            ],
         ]);
     }
 
@@ -75,6 +80,42 @@ final class SettingsController extends Controller
         Settings::set($d);
         flash('success', 'บันทึกการตั้งค่าแล้ว');
         redirect('/admin/settings');
+    }
+
+    /** Turn real e-mail on or off from the admin page (see App\Core\MailSettings). */
+    public function mail(): void
+    {
+        $driver = input_str('mail_driver') === 'smtp' ? 'smtp' : 'log';
+        $password = (string) ($_POST['smtp_password'] ?? '');
+        unset($_POST['smtp_password']); // never kept in the session as old input
+        $s = ['driver' => $driver];
+        if ($driver === 'smtp') {
+            $_POST['smtp_username'] = mb_strtolower(input_str('smtp_username'));
+            $v = Validator::make($_POST, [
+                'smtp_host' => 'required|max:190', 'smtp_port' => 'required|between:1,65535',
+                'smtp_username' => 'required|email|max:190', 'mail_from' => 'nullable|email|max:190',
+            ], ['smtp_host' => 'เซิร์ฟเวอร์ SMTP', 'smtp_port' => 'พอร์ต', 'smtp_username' => 'อีเมลผู้ส่ง (บัญชี)', 'mail_from' => 'อีเมลที่แสดงเป็นผู้ส่ง']);
+            $enc = input_str('smtp_encryption');
+            if (!in_array($enc, ['tls', 'ssl', ''], true)) {
+                $v->addError('smtp_encryption', 'เลือกการเข้ารหัสจากรายการ');
+            }
+            if (trim($password) === '') {
+                // blank keeps the password already in use, if it belongs to the same account
+                $password = $v->data()['smtp_username'] === mb_strtolower((string) Config::get('mail.smtp.username')) ? (string) Config::get('mail.smtp.password') : '';
+                if ($password === '') {
+                    $v->addError('smtp_password', 'กรอกรหัสผ่าน (Gmail ใช้ App Password 16 ตัว)');
+                }
+            }
+            if ($v->fails()) {
+                back_with_errors($v->errors(), '/admin/settings#mail');
+            }
+            $d = $v->data();
+            $s += ['host' => trim((string) $d['smtp_host']), 'port' => (int) $d['smtp_port'], 'encryption' => $enc,
+                'username' => $d['smtp_username'], 'password' => $password, 'from_email' => (string) ($d['mail_from'] ?? '')];
+        }
+        MailSettings::save($s, (string) Config::get('app.key'));
+        flash('success', $driver === 'smtp' ? 'เปิดส่งอีเมลจริงแล้ว กด “ส่งอีเมลทดสอบถึงฉัน” เพื่อลองส่ง' : 'เปลี่ยนเป็นเก็บอีเมลในกล่องจดหมายจำลองแล้ว');
+        redirect('/admin/settings#mail');
     }
 
     public function testMail(): void

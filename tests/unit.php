@@ -253,7 +253,7 @@ $procs = [];
 $outs = [];
 foreach (array_slice($members, 0, 6) as $m) {
     $cmd = [PHP_BINARY, __DIR__ . '/race.php', (string) $C6['id'], (string) $m, $D(70), $D(71), $D(72), (string) $at];
-    $procs[] = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, ['PANTEEN_DB_HOST' => (string) getenv('PANTEEN_DB_HOST'), 'PANTEEN_DB_PORT' => (string) getenv('PANTEEN_DB_PORT'), 'PANTEEN_DB_NAME' => getenv('PANTEEN_DB_NAME'), 'PANTEEN_MAIL_DRIVER' => 'log', 'PATH' => getenv('PATH')]);
+    $procs[] = proc_open($cmd, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, ['PANTEEN_DB_HOST' => (string) getenv('PANTEEN_DB_HOST'), 'PANTEEN_DB_PORT' => (string) getenv('PANTEEN_DB_PORT'), 'PANTEEN_DB_NAME' => getenv('PANTEEN_DB_NAME'), 'PANTEEN_MAIL_DRIVER' => 'log', 'PANTEEN_MAIL_SETTINGS' => (string) getenv('PANTEEN_MAIL_SETTINGS'), 'PATH' => getenv('PATH')]);
     $outs[] = $pipes;
 }
 $results = [];
@@ -447,6 +447,21 @@ T::group('ส่งอีเมลจริงผ่าน SMTP');
     \App\Core\Config::set('app.env', $saved[1]);
     $_SERVER = $server;
     T::eq([$logOpen, $smtpOpen], [true, false], 'กล่องจดหมายจำลองเปิดได้เฉพาะโหมด log พอส่งอีเมลจริงหน้านี้ก็ปิด');
+
+    // Settings saved from the admin page: a file under storage/, password encrypted with the app key.
+    $file = tempnam(sys_get_temp_dir(), 'pt-mailset');
+    $key = 'unit-test-key';
+    \App\Core\MailSettings::save(['driver' => 'smtp', 'host' => 'smtp.gmail.com', 'port' => 587, 'encryption' => 'tls', 'username' => 'shop@gmail.com', 'password' => 'abcd efgh ijkl mnop'], $key, $file);
+    $raw = (string) file_get_contents($file);
+    T::ok(!str_contains($raw, 'abcd') && !str_contains($raw, base64_encode('abcd efgh ijkl mnop')), 'รหัส SMTP ในไฟล์ถูกเข้ารหัส ไม่มีรหัสจริงปรากฏ');
+    T::eq(fileperms($file) & 0777, 0600, 'ไฟล์ตั้งค่าอีเมลอ่านได้เฉพาะเจ้าของ');
+    $m = mail_config(\App\Core\MailSettings::apply(['driver' => 'log', 'from_email' => 'no-reply@panteenrent.local', 'smtp' => []], $key, $file));
+    T::eq([$m['driver'], $m['smtp']['host'], $m['smtp']['port'], $m['smtp']['username'], $m['smtp']['password'], $m['from_email']],
+        ['smtp', 'smtp.gmail.com', 587, 'shop@gmail.com', 'abcdefghijklmnop', 'shop@gmail.com'], 'ค่าที่บันทึกจากหน้าตั้งค่าถูกใช้แทนค่าในไฟล์ config');
+    $base = ['driver' => 'log', 'smtp' => ['host' => 'x']];
+    T::eq(\App\Core\MailSettings::apply($base, 'another-key', $file), $base, 'ถ้า app key เปลี่ยน (ถอดรหัสไม่ได้) ระบบไม่ใช้ค่าที่บันทึก');
+    T::eq(\App\Core\MailSettings::apply($base, $key, $file . '-missing'), $base, 'ไม่มีไฟล์ตั้งค่า = ใช้ค่าในไฟล์ config ตามเดิม');
+    @unlink($file);
 })();
 
 T::group('ไอคอน');

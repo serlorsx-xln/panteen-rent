@@ -95,7 +95,36 @@ $f = function (string $k, string $label, string $type = 'text', string $hint = '
       <?php if ($mail['driver'] === 'smtp'): ?><dt>เซิร์ฟเวอร์</dt><dd><?= e($mail['host']) ?></dd><dt>บัญชี</dt><dd><?= e($mail['user'] ?: '–') ?></dd><?php endif; ?>
       <dt>ผู้ส่ง</dt><dd><?= e($mail['from']) ?></dd>
     </dl>
-    <p class="small muted" style="margin-top:10px">เปลี่ยนโหมดและรหัส SMTP ในไฟล์ <code>config/config.php</code> หรือตัวแปร <code>PANTEEN_SMTP_*</code> บน Coolify (ไม่เก็บรหัสผ่านในฐานข้อมูล) ดูวิธีตั้งค่า Gmail ในคู่มือ</p>
+    <?php $mailErr = array_filter(array_map('field_error', ['smtp_host', 'smtp_port', 'smtp_encryption', 'smtp_username', 'smtp_password', 'mail_from'])); ?>
+    <details style="margin-top:12px"<?= $mailErr ? ' open' : '' ?>>
+      <summary class="small" style="cursor:pointer;font-weight:500">ตั้งค่าการส่งอีเมล</summary>
+      <form class="stack" style="gap:10px;margin-top:10px" method="post" action="<?= e(url('/admin/settings/mail')) ?>" novalidate>
+        <?= csrf_field() ?>
+        <div class="field"><label class="label" for="m-driver">โหมด</label>
+          <select class="select" id="m-driver" name="mail_driver">
+            <option value="smtp" <?= old('mail_driver', $mail['driver']) === 'smtp' ? 'selected' : '' ?>>ส่งจริงผ่าน SMTP</option>
+            <option value="log" <?= old('mail_driver', $mail['driver']) !== 'smtp' ? 'selected' : '' ?>>เก็บในกล่องจดหมายจำลอง (สาธิต)</option>
+          </select></div>
+        <div class="field"><label class="label" for="m-user">อีเมลผู้ส่ง (บัญชี Gmail)</label>
+          <input class="input" id="m-user" name="smtp_username" type="email" autocomplete="off" value="<?= e((string) old('smtp_username', $mail['user'] ?? '')) ?>" <?= invalid_attr('smtp_username') ?>><?= field_error('smtp_username') ?></div>
+        <div class="field"><label class="label" for="m-pass">รหัสผ่าน (Gmail ใช้ App Password 16 ตัว)</label>
+          <input class="input" id="m-pass" name="smtp_password" type="password" autocomplete="new-password" <?= invalid_attr('smtp_password') ?>><?= field_error('smtp_password') ?: ($mail['has_password'] ? '<span class="hint">เว้นว่างไว้ = ใช้รหัสเดิม</span>' : '') ?></div>
+        <div class="grid-2">
+          <div class="field"><label class="label" for="m-host">เซิร์ฟเวอร์ SMTP</label>
+            <input class="input" id="m-host" name="smtp_host" value="<?= e((string) old('smtp_host', $mail['host'] ?: 'smtp.gmail.com')) ?>" <?= invalid_attr('smtp_host') ?>><?= field_error('smtp_host') ?></div>
+          <div class="field"><label class="label" for="m-port">พอร์ต</label>
+            <input class="input num" id="m-port" name="smtp_port" type="number" value="<?= e((string) old('smtp_port', $mail['port'] ?: 587)) ?>" <?= invalid_attr('smtp_port') ?>><?= field_error('smtp_port') ?></div>
+        </div>
+        <div class="field"><label class="label" for="m-enc">การเข้ารหัส</label>
+          <select class="select" id="m-enc" name="smtp_encryption">
+            <?php foreach (['tls' => 'TLS (พอร์ต 587)', 'ssl' => 'SSL (พอร์ต 465)', '' => 'ไม่เข้ารหัส'] as $ev => $el): ?>
+            <option value="<?= e($ev) ?>" <?= (string) old('smtp_encryption', $mail['encryption'] ?? 'tls') === $ev ? 'selected' : '' ?>><?= e($el) ?></option>
+            <?php endforeach; ?>
+          </select><?= field_error('smtp_encryption') ?></div>
+        <div><button class="btn btn-sm" type="submit">บันทึกการตั้งค่าอีเมล</button></div>
+        <p class="small muted">รหัสผ่านถูกเข้ารหัสเก็บในไฟล์ <code>storage/mail-settings.json</code> ไม่อยู่ในฐานข้อมูล ตั้งผ่าน <code>config/config.php</code> หรือตัวแปร <code>PANTEEN_SMTP_*</code> ก็ได้ ค่าที่บันทึกในหน้านี้ใช้ก่อน</p>
+      </form>
+    </details>
     <form method="post" action="<?= e(url('/admin/settings/test-mail')) ?>" style="margin-top:12px"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('send', 'ic ic-sm') ?>ส่งอีเมลทดสอบถึงฉัน</button></form>
     <?php if (mailbox_open()): ?><p class="small" style="margin-top:8px"><a href="<?= e(url('/dev/mailbox')) ?>">เปิดกล่องจดหมายจำลอง</a></p><?php endif; ?>
   </section>
