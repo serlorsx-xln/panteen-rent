@@ -411,6 +411,7 @@ T::group('ส่งอีเมลจริงผ่าน SMTP');
     \App\Core\Config::set('mail', mail_config(['driver' => 'smtp', 'from_email' => 'no-reply@panteenrent.local', 'from_name' => 'Panteen Rent',
         'smtp' => ['host' => '127.0.0.1', 'port' => $port, 'encryption' => '', 'username' => 'shop@gmail.com', 'password' => 'app-pass', 'timeout' => 10]]));
     $user = DB::one("SELECT * FROM users WHERE role = 'member' ORDER BY id LIMIT 1");
+    $user['email'] = 'customer@gmail.com'; // demo accounts use .test, which is never really sent
     try {
         \App\Services\Tokens::sendVerification($user);
     } finally {
@@ -432,6 +433,9 @@ T::group('ส่งอีเมลจริงผ่าน SMTP');
     }
     // (under the test runner the path part follows tests/run.php; on the site it is empty)
     T::ok(preg_match('#href="https://panteenrent\.s3rx\.net[^"]*/verify/[0-9a-f]{64}"#', $html) === 1, 'ในอีเมลมีปุ่มลิงก์ยืนยันที่ชี้ไปเว็บจริง');
+
+    T::eq(array_map([\App\Core\Mailer::class, 'deliverable'], ['a@gmail.com', 'b@mail.rmutk.ac.th', 'member@panteen.test', 'x@shop.example', 'y@nowhere.invalid', 'z@localhost', 'bad']),
+        [true, true, false, false, false, false, false], 'ไม่ส่งอีเมลจริงไปโดเมนทดสอบ (.test .example .invalid localhost) ที่บัญชีตัวอย่างใช้');
 
     // The mock mailbox exists only while nothing is really sent.
     $server = $_SERVER;

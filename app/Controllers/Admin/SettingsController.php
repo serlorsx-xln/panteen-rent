@@ -129,8 +129,12 @@ final class SettingsController extends Controller
         $row = \App\Core\DB::one('SELECT status, error FROM mail_outbox WHERE id = ?', [$id]);
         if ($row['status'] === 'failed') {
             flash('error', 'ส่งไม่สำเร็จ: ' . $row['error']);
+        } elseif ($row['status'] === 'sent') {
+            flash('success', 'ส่งอีเมลทดสอบไปที่ ' . $u['email'] . ' แล้ว');
+        } elseif (Config::get('mail.driver') === 'smtp') {
+            flash('warning', 'ไม่ได้ส่งจริง เพราะ ' . $u['email'] . ' เป็นอีเมลตัวอย่าง ระบบไม่ส่งไปโดเมน .test เปลี่ยนอีเมลของคุณในโปรไฟล์เป็นอีเมลจริงแล้วกดทดสอบอีกครั้ง');
         } else {
-            flash('success', $row['status'] === 'sent' ? 'ส่งอีเมลทดสอบไปที่ ' . $u['email'] . ' แล้ว' : 'บันทึกอีเมลทดสอบไว้ในกล่องจดหมายจำลองแล้ว (โหมด log)');
+            flash('success', 'บันทึกอีเมลทดสอบไว้ในกล่องจดหมายจำลองแล้ว (โหมด log)');
         }
         redirect('/admin/settings#mail');
     }

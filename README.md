@@ -146,7 +146,7 @@ php -S 127.0.0.1:8080 -t public public/index.php
 | `php cli/install.php --no-seed` | Same without demo data; creates only `admin@panteen.test` / `Admin1234` |
 | `php cli/seed.php` | Wipe and re-seed demo data (dates relative to today) |
 | `php cli/cron.php` | Run reminders and expire unpaid holds once |
-| `php tests/run.php` | Unit and HTTP tests (467) |
+| `php tests/run.php` | Unit and HTTP tests (468) |
 
 ### Configuration
 
@@ -158,10 +158,12 @@ The defaults match XAMPP (`root`, no password). To change them, copy `config/con
 | `app.env` | `dev` shows error details and the mock mailbox to localhost only; use `production` on a server |
 | `app.url` | Base URL for links in emails. If empty, the request host is trusted only when it is localhost or listed in `app.hosts` (so a forged `Host` header cannot redirect a password-reset link). |
 | `app.key` | A long random string |
-| `mail.driver` | `log` (store in the mock mailbox at `/dev/mailbox`) or `smtp` |
+| `mail.driver` | `smtp` (default: real email through the shop's Gmail account, which ships in `config.example.php`) or `log` (store in the mock mailbox at `/dev/mailbox`, for offline demos) |
 | `mail.smtp.*` | host, port, encryption, username, password. For Gmail use `smtp.gmail.com:587`, `tls` and a 16-character App Password (spaces are ignored); the sender then defaults to that Gmail address. |
 
 Containers set the same values through `PANTEEN_DB_HOST`, `PANTEEN_DB_PORT`, `PANTEEN_DB_NAME`, `PANTEEN_DB_USER`, `PANTEEN_DB_PASS`, `PANTEEN_APP_ENV`, `PANTEEN_APP_URL`, `PANTEEN_APP_KEY`, `PANTEEN_MAIL_DRIVER`, `PANTEEN_MAIL_FROM`, `PANTEEN_MAIL_FROM_NAME`, `PANTEEN_SMTP_HOST`, `PANTEEN_SMTP_PORT`, `PANTEEN_SMTP_ENCRYPTION`, `PANTEEN_SMTP_USER` and `PANTEEN_SMTP_PASS` (read in `app/bootstrap.php`).
+
+**Email works out of the box**: at the owner's request `config/config.example.php` contains the shop's Gmail address and App Password, so a fresh clone sends real email (verification links, booking updates, reminders). Anyone who can read this repository can use that App Password; revoke it at https://myaccount.google.com/apppasswords and keep the new one only in `config/config.php` (git-ignored) when that matters. Demo accounts use `@panteen.test` addresses, so mail to them is never really sent (reserved test domains are skipped). The tests force `log`.
 
 Admins can also turn real email on from *Settings → Email → ตั้งค่าการส่งอีเมล* (no file or environment access needed). Those values go to `storage/mail-settings.json`, never the database or Git, with the password encrypted (AES-256-GCM, keyed from `app.key`), and they take precedence over `config.php` and the environment. The same box has a *Send test email* button. Every message is also kept in the `mail_outbox` table; the mock mailbox page (`/dev/mailbox`) exists only in `log` mode and disappears, links included, once `smtp` is on.
 
@@ -187,7 +189,7 @@ While demo mode is on, the login page offers one-click buttons for these account
 The test suites build and use a separate `panteen_test` database, recreated on every run.
 
 ```bash
-php tests/run.php          # 467 tests: unit 255 + HTTP 212
+php tests/run.php          # 468 tests: unit 256 + HTTP 212
 php tests/run.php unit     # pricing, availability, states, the 6-process race, PromptPay, shipping, inspection, disputes
 php tests/run.php http     # real requests: permissions, CSRF, IDOR, register → verify → book → slip → approve → receipt, parcels, inspection
 ```

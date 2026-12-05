@@ -27,7 +27,7 @@ final class Mailer
             'status'   => 'logged',
         ]);
 
-        if (Config::get('mail.driver') === 'smtp') {
+        if (Config::get('mail.driver') === 'smtp' && self::deliverable($to)) {
             try {
                 (new SmtpClient(Config::get('mail.smtp')))->send(
                     Config::get('mail.from_email'),
@@ -44,6 +44,17 @@ final class Mailer
             }
         }
         return $id;
+    }
+
+    /**
+     * False for the reserved test domains (RFC 2606/6761: .test, .example, .invalid, .localhost),
+     * which the demo accounts use: real SMTP would only bounce them back into the shop's inbox.
+     * Those messages stay in mail_outbox as 'logged'.
+     */
+    public static function deliverable(string $to): bool
+    {
+        $domain = strtolower((string) substr(strrchr($to, '@') ?: '', 1));
+        return $domain !== '' && !preg_match('/(^|\.)(test|example|invalid|localhost)$/', $domain);
     }
 
     public static function toText(string $html): string

@@ -527,7 +527,7 @@ T::ok(!str_contains($page, '/dev/mailbox') && $ad->get('/dev/mailbox')->status =
 $ad->post('/admin/settings/mail', ['mail_driver' => 'smtp', 'smtp_host' => '127.0.0.1', 'smtp_port' => '9', 'smtp_encryption' => '', 'smtp_username' => 'shop@gmail.com', 'smtp_password' => ''], '/admin/settings');
 T::ok($ad->get('/admin/settings')->has('ส่งจริงผ่าน SMTP'), 'แก้ค่าอื่นโดยเว้นรหัสผ่านว่าง ใช้รหัสเดิมต่อได้');
 $ad->post('/admin/settings/test-mail', [], '/admin/settings');
-T::ok($ad->get('/admin/settings')->has('ส่งไม่สำเร็จ'), 'ปุ่มส่งอีเมลทดสอบแจ้งข้อผิดพลาดเมื่อเชื่อมต่อ SMTP ไม่ได้');
+T::ok($ad->get('/admin/settings')->has('เป็นอีเมลตัวอย่าง'), 'ทดสอบส่งถึงแอดมินที่ใช้อีเมล .test: ไม่ส่งจริง และบอกเหตุผล');
 $ad->post('/admin/settings/mail', ['mail_driver' => 'log'], '/admin/settings');
 T::ok($ad->get('/admin/settings')->has('บันทึกในกล่องจดหมายจำลอง') && $ad->get('/dev/mailbox')->status === 200, 'เปลี่ยนกลับเป็นโหมดสาธิตได้ และกล่องจดหมายจำลองกลับมา');
 @unlink($mailFile);

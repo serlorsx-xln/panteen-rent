@@ -13,7 +13,7 @@ services:
       PANTEEN_DB_NAME: panteen_rent
       PANTEEN_DB_USER: panteen
       PANTEEN_DB_PASS: ${SERVICE_PASSWORD_DB}
-      PANTEEN_MAIL_DRIVER: ${PANTEEN_MAIL_DRIVER:-log}
+      PANTEEN_MAIL_DRIVER: ${PANTEEN_MAIL_DRIVER:-smtp}
       PANTEEN_SEED: ${PANTEEN_SEED:-demo}
     volumes:
       - storage:/var/www/panteen/storage

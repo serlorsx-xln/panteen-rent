@@ -32,8 +32,12 @@ return [
 
     'mail' => [
         // 'log'  = store every email in the simulated mailbox only (no internet needed: good for demos)
-        // 'smtp' = really send via SMTP (also keeps a copy in the mailbox)
-        'driver'     => 'log',
+        // 'smtp' = really send via SMTP (a copy also stays in mail_outbox)
+        // This project ships with the shop's Gmail account below already set up (the owner's choice), so a fresh
+        // download sends real email straight away. Anyone who can read this repository can use this App Password:
+        // to stop that, revoke it at https://myaccount.google.com/apppasswords and put a new one in config.php only.
+        // Switch to 'log' for an offline demo.
+        'driver'     => 'smtp',
         'from_email' => 'no-reply@panteenrent.local',
         'from_name'  => 'Panteen Rent',
         'smtp' => [
@@ -42,8 +46,8 @@ return [
             'host'       => 'smtp.gmail.com',
             'port'       => 587,
             'encryption' => 'tls', // 'tls' (STARTTLS), 'ssl' or ''
-            'username'   => '',
-            'password'   => '',
+            'username'   => '665051000255@mail.rmutk.ac.th',
+            'password'   => 'nuvs clkz aoyq uuvt', // Gmail App Password (spaces are ignored)
             'timeout'    => 15,
         ],
     ],
