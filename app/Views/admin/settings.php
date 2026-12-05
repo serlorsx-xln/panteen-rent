@@ -95,7 +95,7 @@ $f = function (string $k, string $label, string $type = 'text', string $hint = '
       <?php if ($mail['driver'] === 'smtp'): ?><dt>เซิร์ฟเวอร์</dt><dd><?= e($mail['host']) ?></dd><dt>บัญชี</dt><dd><?= e($mail['user'] ?: '–') ?></dd><?php endif; ?>
       <dt>ผู้ส่ง</dt><dd><?= e($mail['from']) ?></dd>
     </dl>
-    <p class="small muted" style="margin-top:10px">เปลี่ยนโหมดและรหัส SMTP ในไฟล์ <code>config/config.php</code> (ไม่เก็บรหัสผ่านในฐานข้อมูล) ดูวิธีตั้งค่า Gmail ใน README</p>
+    <p class="small muted" style="margin-top:10px">เปลี่ยนโหมดและรหัส SMTP ในไฟล์ <code>config/config.php</code> หรือตัวแปร <code>PANTEEN_SMTP_*</code> บน Coolify (ไม่เก็บรหัสผ่านในฐานข้อมูล) ดูวิธีตั้งค่า Gmail ในคู่มือ</p>
     <form method="post" action="<?= e(url('/admin/settings/test-mail')) ?>" style="margin-top:12px"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" type="submit"><?= icon('send', 'ic ic-sm') ?>ส่งอีเมลทดสอบถึงฉัน</button></form>
     <p class="small" style="margin-top:8px"><a href="<?= e(url('/dev/mailbox')) ?>">เปิดกล่องจดหมายจำลอง</a></p>
   </section>

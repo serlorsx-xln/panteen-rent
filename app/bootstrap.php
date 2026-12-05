@@ -48,6 +48,8 @@ foreach ([
     'PANTEEN_APP_ENV' => ['app', 'env'], 'PANTEEN_APP_URL' => ['app', 'url'], 'PANTEEN_APP_KEY' => ['app', 'key'],
     'PANTEEN_MAIL_FROM' => ['mail', 'from_email'], 'PANTEEN_SMTP_HOST' => ['mail', 'smtp', 'host'],
     'PANTEEN_SMTP_USER' => ['mail', 'smtp', 'username'], 'PANTEEN_SMTP_PASS' => ['mail', 'smtp', 'password'],
+    'PANTEEN_SMTP_PORT' => ['mail', 'smtp', 'port'], 'PANTEEN_SMTP_ENCRYPTION' => ['mail', 'smtp', 'encryption'],
+    'PANTEEN_MAIL_FROM_NAME' => ['mail', 'from_name'],
 ] as $env => $keys) {
     $v = getenv($env);
     if ($v === false || $v === '') {
@@ -60,6 +62,7 @@ foreach ([
     }
 }
 
+$config['mail'] = mail_config($config['mail'] ?? []);
 App\Core\Config::load($config);
 
 date_default_timezone_set(App\Core\Config::get('app.timezone', 'Asia/Bangkok'));

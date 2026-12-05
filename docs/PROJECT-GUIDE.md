@@ -1197,7 +1197,9 @@ erDiagram
 
 **ตั้งอีเมลส่งจริงด้วย Gmail**: host `smtp.gmail.com` port `587` encryption `tls` username = อีเมล Gmail
 password = App Password 16 ตัว (Google Account → Security → 2-Step Verification → App passwords)
-กรอกในหลังร้าน → ตั้งค่าร้าน → อีเมล แล้วกด "ส่งอีเมลทดสอบ"
+ใส่ใน `config/config.php` ส่วน `mail` (ตั้ง `'driver' => 'smtp'`) ใส่ App Password แบบมีหรือไม่มีช่องว่างก็ได้
+ผู้ส่งจะเป็นบัญชี Gmail นั้นเอง จากนั้นเข้าหลังร้าน → ตั้งค่าร้าน → อีเมล แล้วกด "ส่งอีเมลทดสอบถึงฉัน"
+(หน้าตั้งค่าแสดงค่าอย่างเดียว ระบบไม่เก็บรหัส SMTP ในฐานข้อมูล)
 
 **ตั้งงานตามเวลา** (ไม่บังคับ ถ้าไม่ตั้ง ระบบรันเองตอนมีคนเปิดเว็บ)
 
@@ -1288,8 +1290,8 @@ password = App Password 16 ตัว (Google Account → Security → 2-Step Ver
 |---|---|
 | `PANTEEN_DB_HOST`, `PANTEEN_DB_PORT`, `PANTEEN_DB_NAME`, `PANTEEN_DB_USER`, `PANTEEN_DB_PASS` | `db.*` |
 | `PANTEEN_APP_ENV`, `PANTEEN_APP_URL`, `PANTEEN_APP_KEY` | `app.*` |
-| `PANTEEN_MAIL_DRIVER`, `PANTEEN_MAIL_FROM` | `mail.driver`, `mail.from_email` |
-| `PANTEEN_SMTP_HOST`, `PANTEEN_SMTP_USER`, `PANTEEN_SMTP_PASS` | `mail.smtp.*` |
+| `PANTEEN_MAIL_DRIVER`, `PANTEEN_MAIL_FROM`, `PANTEEN_MAIL_FROM_NAME` | `mail.driver`, `mail.from_email`, `mail.from_name` |
+| `PANTEEN_SMTP_HOST`, `PANTEEN_SMTP_PORT`, `PANTEEN_SMTP_ENCRYPTION`, `PANTEEN_SMTP_USER`, `PANTEEN_SMTP_PASS` | `mail.smtp.*` |
 | `PANTEEN_SEED` | `demo` = ติดตั้งพร้อมข้อมูลตัวอย่างตอนเริ่มครั้งแรก / อื่น ๆ = ไม่ใส่ |
 
 ### 13.4 ก่อนเปิดใช้งานจริง (checklist)
@@ -1326,6 +1328,15 @@ password = App Password 16 ตัว (Google Account → Security → 2-Step Ver
 - **สำรองฐานข้อมูล**: ใน Terminal เดียวกัน `mariadb-dump panteen_rent > /var/www/panteen/storage/backup.sql`
   (ไฟล์อยู่ใน volume ของ `storage` จึงไม่หายเมื่อ deploy ใหม่) แล้วนำไปเปิดดูหรือนำเข้า phpMyAdmin ในเครื่องได้
 - **รหัสผ่านฐานข้อมูลและ app key** ที่ระบบสุ่มให้อยู่ใน `/var/lib/mysql/panteen-secrets.env` ไม่ต้องแก้เอง
+- **เปิดส่งอีเมลจริง (Gmail)**: ถ้าไม่ตั้ง อีเมลทุกฉบับ (รวมลิงก์ยืนยันตอนสมัครสมาชิก) จะอยู่แค่ในกล่องจดหมายจำลองที่แอดมินเปิดได้คนเดียว
+  ลูกค้าจะไม่ได้รับอีเมลจริง
+  1. เตรียม Gmail ของร้าน เปิด 2-Step Verification แล้วสร้าง App Password ที่ https://myaccount.google.com/apppasswords (ได้รหัส 16 ตัว)
+  2. Coolify → แอป → **Environment Variables** แก้ `PANTEEN_MAIL_DRIVER` เป็น `smtp` แล้วเพิ่ม
+     `PANTEEN_SMTP_HOST` = `smtp.gmail.com`, `PANTEEN_SMTP_USER` = อีเมล Gmail, `PANTEEN_SMTP_PASS` = App Password
+     (port 587 กับ TLS เป็นค่าเริ่มต้นอยู่แล้ว ผู้ส่งจะเป็น Gmail นั้นเอง)
+  3. กด **Redeploy** แล้วเข้าหลังร้าน → ตั้งค่าร้าน → อีเมล ต้องขึ้น "ส่งจริงผ่าน SMTP" กด "ส่งอีเมลทดสอบถึงฉัน"
+  4. ลองสมัครสมาชิกด้วยอีเมลจริง ลิงก์ยืนยันต้องเข้ากล่องจดหมาย (ถ้าไม่เห็น ดูในจดหมายขยะ)
+  ถ้าส่งไม่ผ่าน ข้อความ error จะขึ้นที่ปุ่มทดสอบ และอยู่ในคอลัมน์ `error` ของตาราง `mail_outbox`
 
 ---
 
@@ -1333,7 +1344,7 @@ password = App Password 16 ตัว (Google Account → Security → 2-Step Ver
 
 | ชุดทดสอบ | จำนวน | ตรวจอะไร | คำสั่ง |
 |---|--:|---|---|
-| Unit | 242 | ราคา วันว่าง การชนกัน (6 process พร้อมกัน) สถานะ QR พร้อมเพย์ ไอคอนครบ จัดส่ง ส่งคืน ตรวจสภาพ โต้แย้ง | `php tests/run.php unit` |
+| Unit | 249 | ราคา วันว่าง การชนกัน (6 process พร้อมกัน) สถานะ QR พร้อมเพย์ ไอคอนครบ จัดส่ง ส่งคืน ตรวจสภาพ โต้แย้ง ส่งอีเมลผ่าน SMTP | `php tests/run.php unit` |
 | HTTP | 203 | ยิงคำขอจริง: สิทธิ์ CSRF IDOR สมัคร→ยืนยัน→จอง→สลิป→อนุมัติ→ใบเสร็จ ส่งพัสดุ รับคืน ตรวจสภาพ | `php tests/run.php http` |
 | E2E (Playwright) | 138 | เบราว์เซอร์จริงทุกขั้นตอน ทุกหน้าที่จอ 1366 และ 390 px ไม่ล้นจอ เมนูมือถือ คีย์บอร์ด | `node tests/e2e/e2e.js <โฟลเดอร์ภาพ>` |
 | Accessibility (axe) | 112 หน้า | ไม่มีปัญหาการเข้าถึง | (สคริปต์ตรวจแยก) |
@@ -1782,7 +1793,7 @@ password = App Password 16 ตัว (Google Account → Security → 2-Step Ver
 | `is_demo` | 1 | โหมดสาธิต: แถบข้อมูลตัวอย่าง ปุ่มบัญชีทดลอง ปุ่มรีเซ็ต |
 | `rental_terms` | 7 ข้อ | เงื่อนไขการเช่า (1 บรรทัด = 1 ข้อ) แสดงในหน้าชุด หน้าจอง และหน้าวิธีเช่า |
 
-ค่าตั้งอีเมล (SMTP) เก็บในตารางเดียวกันเมื่อแก้จากหน้าตั้งค่า ถ้าไม่มีจะใช้ค่าใน `config/config.php` หรือตัวแปรสภาพแวดล้อม
+ค่าตั้งอีเมล (SMTP) ไม่ได้อยู่ในตารางนี้ ระบบอ่านจาก `config/config.php` หรือตัวแปรสภาพแวดล้อมเท่านั้น เพื่อไม่ให้รหัส SMTP อยู่ในฐานข้อมูล
 
 ### ภาคผนวก ค: การแจ้งเตือนและอีเมลทุกแบบ
 

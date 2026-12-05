@@ -395,6 +395,45 @@ T::group('ไฟล์ที่ส่งออกและไฟล์ที่�
     @unlink($tmp);
 })();
 
+T::group('ส่งอีเมลจริงผ่าน SMTP');
+(function () {
+    $g = mail_config(['from_email' => 'no-reply@panteenrent.local', 'smtp' => ['host' => 'smtp.gmail.com', 'username' => 'shop@gmail.com', 'password' => 'abcd efgh ijkl mnop']]);
+    T::eq([$g['smtp']['password'], $g['from_email']], ['abcdefghijklmnop', 'shop@gmail.com'], 'Gmail: ตัดช่องว่างใน App Password และใช้บัญชี Gmail เป็นผู้ส่ง');
+    $o = mail_config(['from_email' => 'hello@shop.co.th', 'smtp' => ['host' => 'mail.shop.co.th', 'username' => 'u@shop.co.th', 'password' => 'p a s s']]);
+    T::eq([$o['smtp']['password'], $o['from_email']], ['p a s s', 'hello@shop.co.th'], 'SMTP อื่น: รหัสผ่านและผู้ส่งที่ตั้งไว้ไม่ถูกแก้');
+
+    // The sign-up e-mail goes out through a real SMTP conversation (a local fake server) with the verify link inside.
+    $transcript = tempnam(sys_get_temp_dir(), 'pt-smtp');
+    $proc = proc_open([PHP_BINARY, __DIR__ . '/fake-smtp.php', $transcript], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    $port = (int) trim((string) fgets($pipes[1]));
+    $saved = [\App\Core\Config::get('mail'), \App\Core\Config::get('app.url')];
+    \App\Core\Config::set('app.url', 'https://panteenrent.s3rx.net');
+    \App\Core\Config::set('mail', mail_config(['driver' => 'smtp', 'from_email' => 'no-reply@panteenrent.local', 'from_name' => 'Panteen Rent',
+        'smtp' => ['host' => '127.0.0.1', 'port' => $port, 'encryption' => '', 'username' => 'shop@gmail.com', 'password' => 'app-pass', 'timeout' => 10]]));
+    $user = DB::one("SELECT * FROM users WHERE role = 'member' ORDER BY id LIMIT 1");
+    try {
+        \App\Services\Tokens::sendVerification($user);
+    } finally {
+        \App\Core\Config::set('mail', $saved[0]);
+        \App\Core\Config::set('app.url', $saved[1]);
+    }
+    proc_close($proc);
+    $row = DB::one('SELECT status, error FROM mail_outbox ORDER BY id DESC LIMIT 1');
+    T::eq($row['status'], 'sent', 'อีเมลยืนยันการสมัครถูกส่งออกจริง (สถานะ sent)', (string) $row['error']);
+    $log = (string) file_get_contents($transcript);
+    @unlink($transcript);
+    T::ok(str_contains($log, base64_encode('shop@gmail.com') . "\r\n") && str_contains($log, base64_encode('app-pass') . "\r\n"), 'เข้าสู่ระบบ SMTP ด้วยบัญชีและรหัสที่ตั้งไว้');
+    T::ok(str_contains($log, 'MAIL FROM:<shop@gmail.com>') && str_contains($log, 'RCPT TO:<' . $user['email'] . '>'), 'ส่งจากบัญชี Gmail ของร้านไปที่อีเมลของสมาชิก');
+    preg_match('/^Subject: =\?UTF-8\?B\?([^?]+)\?=/m', $log, $s);
+    T::ok(str_contains(base64_decode($s[1] ?? ''), 'ยืนยันอีเมล'), 'หัวเรื่องภาษาไทยถอดรหัสได้ถูกต้อง');
+    $html = '';
+    if (preg_match('#Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)#', $log, $m)) {
+        $html = base64_decode(str_replace("\r\n", '', $m[1]));
+    }
+    // (under the test runner the path part follows tests/run.php; on the site it is empty)
+    T::ok(preg_match('#href="https://panteenrent\.s3rx\.net[^"]*/verify/[0-9a-f]{64}"#', $html) === 1, 'ในอีเมลมีปุ่มลิงก์ยืนยันที่ชี้ไปเว็บจริง');
+})();
+
 T::group('ไอคอน');
 (function () {
     $sprite = file_get_contents(BASE_PATH . '/public/assets/img/icons.svg');

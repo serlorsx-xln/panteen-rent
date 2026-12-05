@@ -17,5 +17,7 @@ spec:
       env:
         PANTEEN_APP_ENV: production
         PANTEEN_APP_URL: https://panteenrent.s3rx.net
+        # Real email: in Coolify set PANTEEN_MAIL_DRIVER=smtp and add PANTEEN_SMTP_HOST, PANTEEN_SMTP_USER and
+        # PANTEEN_SMTP_PASS there (secrets never go in this file). Until then mail stays in the mock mailbox.
         PANTEEN_MAIL_DRIVER: log
         PANTEEN_SEED: demo

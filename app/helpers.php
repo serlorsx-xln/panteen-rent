@@ -79,6 +79,27 @@ function mailbox_open(): bool
 }
 
 /**
+ * Tidies the mail settings so a Gmail account works as typed:
+ * Google shows an App Password in four groups ("abcd efgh ijkl mnop") and the spaces are not part of it,
+ * and Gmail (like most hosts) sends only as the signed-in account, so the placeholder sender becomes that account.
+ * @param array<string, mixed> $mail the 'mail' section of the configuration
+ * @return array<string, mixed>
+ */
+function mail_config(array $mail): array
+{
+    $smtp = (array) ($mail['smtp'] ?? []);
+    if (str_ends_with(strtolower(trim((string) ($smtp['host'] ?? ''))), 'gmail.com')) {
+        $mail['smtp']['password'] = preg_replace('/\s+/', '', (string) ($smtp['password'] ?? ''));
+    }
+    $from = trim((string) ($mail['from_email'] ?? ''));
+    $user = trim((string) ($smtp['username'] ?? ''));
+    if (($from === '' || str_ends_with(strtolower($from), '.local')) && filter_var($user, FILTER_VALIDATE_EMAIL)) {
+        $mail['from_email'] = $user;
+    }
+    return $mail;
+}
+
+/**
  * Full URL for links that leave the site (e-mails). Built from app.url; without it, from the Host header
  * only when that host is this machine or listed in app.hosts, because a client can send any Host it likes
  * and a forged one would put its own domain into a password-reset link.

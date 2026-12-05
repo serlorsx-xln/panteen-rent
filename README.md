@@ -146,7 +146,7 @@ php -S 127.0.0.1:8080 -t public public/index.php
 | `php cli/install.php --no-seed` | Same without demo data; creates only `admin@panteen.test` / `Admin1234` |
 | `php cli/seed.php` | Wipe and re-seed demo data (dates relative to today) |
 | `php cli/cron.php` | Run reminders and expire unpaid holds once |
-| `php tests/run.php` | Unit and HTTP tests (445) |
+| `php tests/run.php` | Unit and HTTP tests (452) |
 
 ### Configuration
 
@@ -159,11 +159,11 @@ The defaults match XAMPP (`root`, no password). To change them, copy `config/con
 | `app.url` | Base URL for links in emails. If empty, the request host is trusted only when it is localhost or listed in `app.hosts` (so a forged `Host` header cannot redirect a password-reset link). |
 | `app.key` | A long random string |
 | `mail.driver` | `log` (store in the mock mailbox at `/dev/mailbox`) or `smtp` |
-| `mail.smtp.*` | host, port, encryption, username, password. For Gmail use `smtp.gmail.com:587`, `tls` and a 16-character App Password. |
+| `mail.smtp.*` | host, port, encryption, username, password. For Gmail use `smtp.gmail.com:587`, `tls` and a 16-character App Password (spaces are ignored); the sender then defaults to that Gmail address. |
 
-Containers set the same values through `PANTEEN_DB_HOST`, `PANTEEN_DB_PORT`, `PANTEEN_DB_NAME`, `PANTEEN_DB_USER`, `PANTEEN_DB_PASS`, `PANTEEN_APP_ENV`, `PANTEEN_APP_URL`, `PANTEEN_APP_KEY`, `PANTEEN_MAIL_DRIVER`, `PANTEEN_MAIL_FROM`, `PANTEEN_SMTP_HOST`, `PANTEEN_SMTP_USER` and `PANTEEN_SMTP_PASS` (read in `app/bootstrap.php`).
+Containers set the same values through `PANTEEN_DB_HOST`, `PANTEEN_DB_PORT`, `PANTEEN_DB_NAME`, `PANTEEN_DB_USER`, `PANTEEN_DB_PASS`, `PANTEEN_APP_ENV`, `PANTEEN_APP_URL`, `PANTEEN_APP_KEY`, `PANTEEN_MAIL_DRIVER`, `PANTEEN_MAIL_FROM`, `PANTEEN_MAIL_FROM_NAME`, `PANTEEN_SMTP_HOST`, `PANTEEN_SMTP_PORT`, `PANTEEN_SMTP_ENCRYPTION`, `PANTEEN_SMTP_USER` and `PANTEEN_SMTP_PASS` (read in `app/bootstrap.php`).
 
-SMTP can also be set in the admin under *Settings → Email*, which has a *Send test email* button. Even in `smtp` mode, a copy of every message stays in the mock mailbox.
+The admin page *Settings → Email* shows the active mail settings (read-only: SMTP passwords are never stored in the database) and has a *Send test email* button. Even in `smtp` mode, a copy of every message stays in the mock mailbox.
 
 ### Scheduled jobs
 
@@ -187,7 +187,7 @@ While demo mode is on, the login page offers one-click buttons for these account
 The test suites build and use a separate `panteen_test` database, recreated on every run.
 
 ```bash
-php tests/run.php          # 445 tests: unit 242 + HTTP 203
+php tests/run.php          # 452 tests: unit 249 + HTTP 203
 php tests/run.php unit     # pricing, availability, states, the 6-process race, PromptPay, shipping, inspection, disputes
 php tests/run.php http     # real requests: permissions, CSRF, IDOR, register → verify → book → slip → approve → receipt, parcels, inspection
 ```
@@ -226,7 +226,7 @@ The image runs in one of two ways:
   PANTEEN_APP_URL=https://your.domain docker compose up -d
   ```
 
-In either mode, set `PANTEEN_MAIL_DRIVER=smtp` plus the SMTP variables (or fill in *Settings → Email*) to send real email.
+In either mode, email stays in the mock mailbox (so sign-up verification links never reach customers) until you set `PANTEEN_MAIL_DRIVER=smtp`, `PANTEEN_SMTP_HOST=smtp.gmail.com`, `PANTEEN_SMTP_USER` and `PANTEEN_SMTP_PASS` in Coolify's Environment Variables and redeploy. Then use *Settings → Email → Send test email*.
 
 The repository contains no secrets.
 
